@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Powerful Sneak">
+  <rect width="256" height="256" rx="32" fill="#241014"/>
+  <path fill="#d54848" d="M195 39 84 150l-25 57 57-25L227 71z"/>
+  <path fill="#ffe4b0" d="m101 166-32 12 12-32 98-98 20 20z"/>
+  <circle cx="76" cy="74" r="31" fill="none" stroke="#ffe4b0" stroke-width="12"/>
+  <circle cx="76" cy="74" r="8" fill="#ffe4b0"/>
+</svg>

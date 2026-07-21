@@ -4,7 +4,7 @@
   "name": "Powerful Sneak: Designate Target",
   "type": "script",
   "author": "Victor Mendez",
-  "img": "icons/skills/melee/strike-dagger-knife-red.webp",
+  "img": "modules/pf2e-powerful-sneak/assets/powerful-sneak.svg",
   "scope": "global",
   "command": "const api = game.modules.get('pf2e-powerful-sneak')?.api;\nif (!api) {\n  ui.notifications.error('PF2e Powerful Sneak is not active.');\n} else {\n  try {\n    await api.designateFromTokens();\n  } catch (error) {\n    ui.notifications.warn(error instanceof Error ? error.message : String(error));\n  }\n}",
   "ownership": {
