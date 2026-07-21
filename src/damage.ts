@@ -2,28 +2,44 @@ import { MODULE_ID } from './constants';
 import { clearDesignation, getDesignation } from './designation';
 
 type RollData = { terms?: RollTermData[]; options?: { bypass?: Bypass } };
-type RollTermData = { class?: string; flavor?: string; options?: { flavor?: string }; results?: DieResult[]; terms?: RollTermData[]; [key: string]: unknown };
+type RollTermData = { class?: string; flavor?: string; options?: { flavor?: string }; results?: DieResult[]; terms?: RollTermData[]; total?: number; [key: string]: unknown };
 type DieResult = { result: number; active?: boolean };
 type Bypass = { immunity?: { ignore?: string[] }; resistance?: { ignore?: { type: string; max: number }[] } };
+type PrecisionAdjustment = { raised: number; totalDelta: number };
 
-function raisePrecisionDice(term: unknown, precision = false): number {
-  if (!term || typeof term !== 'object') return 0;
+function raisePrecisionDice(term: unknown, precision = false): PrecisionAdjustment {
+  if (!term || typeof term !== 'object') return { raised: 0, totalDelta: 0 };
   const node = term as RollTermData;
   // Damage grouping labels live in `options.flavor` in PF2e's serialized rolls.
   const isPrecision = precision || node.flavor === 'precision' || node.options?.flavor === 'precision';
   let raised = 0;
+  let totalDelta = 0;
   if (isPrecision && node.class === 'Die') {
     for (const result of node.results ?? []) {
-      if (result.active !== false && result.result < 3) { result.result = 3; raised += 1; }
+      if (result.active !== false && result.result < 3) {
+        totalDelta += 3 - result.result;
+        result.result = 3;
+        raised += 1;
+      }
     }
   }
   // PF2e DamageRoll serializes component dice under several nested term shapes
   // (including InstancePool rolls), not only `terms`.
   for (const value of Object.values(node)) {
-    if (Array.isArray(value)) for (const child of value) raised += raisePrecisionDice(child, isPrecision);
-    else if (value && typeof value === 'object' && value !== node.results) raised += raisePrecisionDice(value, isPrecision);
+    if (Array.isArray(value)) for (const child of value) {
+      const adjustment = raisePrecisionDice(child, isPrecision);
+      raised += adjustment.raised;
+      totalDelta += adjustment.totalDelta;
+    } else if (value && typeof value === 'object' && value !== node.results) {
+      const adjustment = raisePrecisionDice(value, isPrecision);
+      raised += adjustment.raised;
+      totalDelta += adjustment.totalDelta;
+    }
   }
-  return raised;
+  // Foundry serializes evaluated totals. Keep every affected parent (including
+  // the DamageRoll total rendered on the card) in sync with the changed dice.
+  if (totalDelta && typeof node.total === 'number') node.total += totalDelta;
+  return { raised, totalDelta };
 }
 
 function bypassPrecision(roll: RollData): void {
@@ -34,7 +50,7 @@ function bypassPrecision(roll: RollData): void {
 
 export function adjustPowerfulSneakRoll(roll: RollData): number {
   bypassPrecision(roll);
-  return raisePrecisionDice(roll);
+  return raisePrecisionDice(roll).raised;
 }
 
 export function registerDamageHook(): void {
