@@ -1,4 +1,4 @@
-// Dev environment setup. Idempotent. Run with `npm run setup`.
+// Idempotent development install for Foundry v14 modules. Run: npm run setup [-- --yes]
 //   1. Personalize module.json — offer to fill the <your-org>/<your-name> placeholders
 //      `npm run init` couldn't resolve (auto-detected from git; skipped on the template).
 //   2. Find the Foundry data dir — detect per-platform, else ask for the path.
@@ -20,7 +20,7 @@ import { ownerFromOrigin, authorName, isValidOwner } from './git-identity.ts';
 
 const repo = process.cwd();
 const home = homedir();
-const ID = 'pf2e-module-template';
+const ID = 'pf2e-powerful-sneak';
 
 const PF2E_REPO = 'https://github.com/foundryvtt/pf2e.git';
 const CONFIG = join(repo, '.dev-paths.json');

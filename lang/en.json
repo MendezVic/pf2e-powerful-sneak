@@ -1,5 +1,11 @@
 {
-  "pf2e-module-template": {
-    "title": "PF2e Module Template"
+  "pf2e-powerful-sneak": {
+    "error": {
+      "noFeat": "This actor does not have Powerful Sneak.",
+      "selectTokens": "Control the rogue token and target the designated creature first."
+    },
+    "notice": {
+      "designated": "Powerful Sneak designated {target}."
+    }
   }
 }

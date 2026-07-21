@@ -1,21 +1,35 @@
 import './styles.css';
 import { MODULE_ID } from './constants';
-import { ExampleApp } from './ui/ExampleApp';
+import { clearDesignation, designate, designateFromTokens, getDesignation } from './designation';
+import { registerDamageHook } from './damage';
 
-interface ModuleApi {
+export interface PowerfulSneakApi {
   version: string;
-  open: () => void;
+  /** Opens the system's Sneak action. The player chooses the feat's designated target afterwards. */
+  sneak: () => Promise<unknown>;
+  designate: typeof designate;
+  designateFromTokens: typeof designateFromTokens;
+  clearDesignation: typeof clearDesignation;
+  getDesignation: typeof getDesignation;
 }
 
 Hooks.once('init', () => {
   console.log(`${MODULE_ID} | init`);
+  registerDamageHook();
 });
 
 Hooks.once('ready', () => {
   const module = game.modules.get(MODULE_ID);
   const version = module?.version ?? '0.0.0';
-  const api: ModuleApi = { version, open: () => ExampleApp.open() };
+  const api: PowerfulSneakApi = {
+    version,
+    sneak: () => game.pf2e.actions.sneak({ event: new Event('powerful-sneak') }),
+    designate,
+    designateFromTokens,
+    clearDesignation,
+    getDesignation,
+  };
   // `api` is the Foundry convention for a public API, but isn't a typed field on Module.
-  if (module) (module as { api?: ModuleApi }).api = api;
+  if (module) (module as { api?: PowerfulSneakApi }).api = api;
   console.log(`${MODULE_ID} | ready (v${version})`);
 });
