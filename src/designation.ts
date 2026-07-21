@@ -3,6 +3,8 @@ import { MODULE_ID } from './constants';
 export interface Designation {
   targetActorId: string;
   targetActorUuid: string;
+  targetTokenId?: string;
+  targetTokenUuid?: string;
   targetName: string;
   expiresAfterRound: number | null;
   effectId?: string;
@@ -21,7 +23,11 @@ function expiryRound(): number | null {
   return game.combat?.round ? game.combat.round + 1 : null;
 }
 
-export async function designate(actor: Actor, target: Actor): Promise<void> {
+export async function designate(
+  actor: Actor,
+  target: Actor,
+  token?: { document: { id: string; uuid: string } },
+): Promise<void> {
   if (!hasPowerfulSneak(actor)) throw new Error(game.i18n.localize(`${MODULE_ID}.error.noFeat`));
   const prior = getDesignation(actor);
   if (prior?.targetActorUuid) {
@@ -31,6 +37,8 @@ export async function designate(actor: Actor, target: Actor): Promise<void> {
   const designation: Designation = {
     targetActorId: target.id,
     targetActorUuid: target.uuid,
+    targetTokenId: token?.document.id,
+    targetTokenUuid: token?.document.uuid,
     targetName: target.name,
     expiresAfterRound: expiryRound(),
   };
@@ -65,8 +73,9 @@ export function getDesignation(actor: Actor): Designation | null {
 
 export async function designateFromTokens(): Promise<void> {
   const actor = canvas.tokens.controlled[0]?.actor;
-  const target = Array.from(game.user.targets)[0]?.actor;
-  if (!actor || !target) throw new Error(game.i18n.localize(`${MODULE_ID}.error.selectTokens`));
-  await designate(actor, target);
+  const targetToken = Array.from(game.user.targets)[0];
+  const target = targetToken?.actor;
+  if (!actor || !target || !targetToken) throw new Error(game.i18n.localize(`${MODULE_ID}.error.selectTokens`));
+  await designate(actor, target, targetToken);
   ui.notifications.info(game.i18n.format(`${MODULE_ID}.notice.designated`, { target: target.name }));
 }

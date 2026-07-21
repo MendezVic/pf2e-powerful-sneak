@@ -46,6 +46,8 @@ export function registerDamageHook(): void {
     const matchesTarget = Boolean(designation && targetRef && [
       designation.targetActorId,
       designation.targetActorUuid,
+      designation.targetTokenId ?? '',
+      designation.targetTokenUuid ?? '',
       `Actor.${designation.targetActorId}`,
     ].some((id) => id === targetRef || id.endsWith(`.${targetRef}`)));
     if (!actor || !matchesTarget) return;
