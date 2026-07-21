@@ -2,7 +2,7 @@
   "id": "pf2e-powerful-sneak",
   "title": "PF2e Powerful Sneak",
   "description": "Automates the Pathfinder 2e Rogue feat Powerful Sneak.",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "license": "MIT",
   "authors": [
     {
@@ -12,6 +12,7 @@
   "esmodules": [
     "dist/pf2e-powerful-sneak.js"
   ],
+  "socket": true,
   "styles": [
     "dist/pf2e-powerful-sneak.css"
   ],
