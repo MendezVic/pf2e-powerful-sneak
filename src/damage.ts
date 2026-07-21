@@ -38,10 +38,17 @@ export function adjustPowerfulSneakRoll(roll: RollData): boolean {
 
 export function registerDamageHook(): void {
   Hooks.on('preCreateChatMessage', (message, data: { flags?: Record<string, unknown>; rolls?: string[]; flavor?: string }) => {
-    const context = (data.flags?.pf2e as { context?: { type?: string; actor?: string; target?: { actor?: string | null } } } | undefined)?.context;
-    if (context?.type !== 'damage-roll' || !context.actor || !context.target?.actor) return;
+    const context = (data.flags?.pf2e as { context?: { type?: string; actor?: string; target?: { actor?: string | null; token?: string | null } } } | undefined)?.context;
+    if (context?.type !== 'damage-roll' || !context.actor) return;
     const actor = game.actors.get(context.actor);
-    if (!actor || getDesignation(actor)?.targetActorId !== context.target.actor) return;
+    const designation = actor ? getDesignation(actor) : null;
+    const targetRef = context.target?.actor ?? context.target?.token ?? '';
+    const matchesTarget = Boolean(designation && targetRef && [
+      designation.targetActorId,
+      designation.targetActorUuid,
+      `Actor.${designation.targetActorId}`,
+    ].some((id) => id === targetRef || id.endsWith(`.${targetRef}`)));
+    if (!actor || !matchesTarget) return;
     data.rolls = (data.rolls ?? []).map((serialized) => {
       const roll = JSON.parse(serialized) as RollData;
       adjustPowerfulSneakRoll(roll);
