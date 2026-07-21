@@ -1,6 +1,7 @@
 import { MODULE_ID } from './constants';
 
 export interface Designation {
+  targetActorId: string;
   targetActorUuid: string;
   targetName: string;
   expiresAfterRound: number | null;
@@ -35,6 +36,7 @@ export async function designate(actor: Actor, target: Actor): Promise<void> {
     flags: { [MODULE_ID]: { designation: true, rogue: actor.uuid } },
   }]);
   const designation: Designation = {
+    targetActorId: target.id,
     targetActorUuid: target.uuid,
     targetName: target.name,
     expiresAfterRound: expiryRound(),

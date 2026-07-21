@@ -41,7 +41,7 @@ export function registerDamageHook(): void {
     const context = (data.flags?.pf2e as { context?: { type?: string; actor?: string; target?: { actor?: string | null } } } | undefined)?.context;
     if (context?.type !== 'damage-roll' || !context.actor || !context.target?.actor) return;
     const actor = game.actors.get(context.actor);
-    if (!actor || getDesignation(actor)?.targetActorUuid !== context.target.actor) return;
+    if (!actor || getDesignation(actor)?.targetActorId !== context.target.actor) return;
     data.rolls = (data.rolls ?? []).map((serialized) => {
       const roll = JSON.parse(serialized) as RollData;
       adjustPowerfulSneakRoll(roll);
