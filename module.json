@@ -24,9 +24,9 @@
   ],
   "packs": [
     {
-      "name": "macros",
+      "name": "powerful-sneak-macros",
       "label": "PF2e Powerful Sneak Macros",
-      "path": "packs/macros",
+      "path": "packs/powerful-sneak-macros",
       "type": "Macro"
     }
   ],
