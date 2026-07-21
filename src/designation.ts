@@ -4,6 +4,7 @@ export interface Designation {
   targetActorUuid: string;
   targetName: string;
   expiresAfterRound: number | null;
+  effectId?: string;
 }
 
 const FLAG = 'designation';
@@ -21,15 +22,33 @@ function expiryRound(): number | null {
 
 export async function designate(actor: Actor, target: Actor): Promise<void> {
   if (!hasPowerfulSneak(actor)) throw new Error(game.i18n.localize(`${MODULE_ID}.error.noFeat`));
+  const prior = getDesignation(actor);
+  if (prior?.targetActorUuid) {
+    const priorTarget = await foundry.utils.fromUuid(prior.targetActorUuid);
+    if (priorTarget instanceof Actor && prior.effectId) await priorTarget.deleteEmbeddedDocuments('Item', [prior.effectId]);
+  }
+  const [effect] = await target.createEmbeddedDocuments('Item', [{
+    name: 'Powerful Sneak: Designated',
+    type: 'effect',
+    img: 'systems/pf2e/icons/features/classes/sneak-attack.webp',
+    system: { duration: { value: 1, unit: 'rounds', expiry: 'turn-end' }, rules: [], tokenIcon: { show: true } },
+    flags: { [MODULE_ID]: { designation: true, rogue: actor.uuid } },
+  }]);
   const designation: Designation = {
     targetActorUuid: target.uuid,
     targetName: target.name,
     expiresAfterRound: expiryRound(),
+    effectId: effect?.id,
   };
   await actor.setFlag(MODULE_ID, FLAG, designation);
 }
 
 export async function clearDesignation(actor: Actor): Promise<void> {
+  const designation = getDesignation(actor);
+  if (designation?.targetActorUuid && designation.effectId) {
+    const target = await foundry.utils.fromUuid(designation.targetActorUuid);
+    if (target instanceof Actor) await target.deleteEmbeddedDocuments('Item', [designation.effectId]);
+  }
   await actor.unsetFlag(MODULE_ID, FLAG);
 }
 
