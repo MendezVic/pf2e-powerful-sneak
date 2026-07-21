@@ -2,27 +2,28 @@ import { MODULE_ID } from './constants';
 import { clearDesignation, getDesignation } from './designation';
 
 type RollData = { terms?: RollTermData[]; options?: { bypass?: Bypass } };
-type RollTermData = { class?: string; flavor?: string; results?: DieResult[]; terms?: RollTermData[]; [key: string]: unknown };
+type RollTermData = { class?: string; flavor?: string; options?: { flavor?: string }; results?: DieResult[]; terms?: RollTermData[]; [key: string]: unknown };
 type DieResult = { result: number; active?: boolean };
 type Bypass = { immunity?: { ignore?: string[] }; resistance?: { ignore?: { type: string; max: number }[] } };
 
-function raisePrecisionDice(term: unknown, precision = false): boolean {
-  if (!term || typeof term !== 'object') return false;
+function raisePrecisionDice(term: unknown, precision = false): number {
+  if (!term || typeof term !== 'object') return 0;
   const node = term as RollTermData;
-  const isPrecision = precision || node.flavor === 'precision';
-  let changed = false;
+  // Damage grouping labels live in `options.flavor` in PF2e's serialized rolls.
+  const isPrecision = precision || node.flavor === 'precision' || node.options?.flavor === 'precision';
+  let raised = 0;
   if (isPrecision && node.class === 'Die') {
     for (const result of node.results ?? []) {
-      if (result.active !== false && result.result < 3) { result.result = 3; changed = true; }
+      if (result.active !== false && result.result < 3) { result.result = 3; raised += 1; }
     }
   }
   // PF2e DamageRoll serializes component dice under several nested term shapes
   // (including InstancePool rolls), not only `terms`.
   for (const value of Object.values(node)) {
-    if (Array.isArray(value)) for (const child of value) changed = raisePrecisionDice(child, isPrecision) || changed;
-    else if (value && typeof value === 'object' && value !== node.results) changed = raisePrecisionDice(value, isPrecision) || changed;
+    if (Array.isArray(value)) for (const child of value) raised += raisePrecisionDice(child, isPrecision);
+    else if (value && typeof value === 'object' && value !== node.results) raised += raisePrecisionDice(value, isPrecision);
   }
-  return changed;
+  return raised;
 }
 
 function bypassPrecision(roll: RollData): void {
@@ -31,7 +32,7 @@ function bypassPrecision(roll: RollData): void {
   (bypass.resistance ??= {}).ignore = [...(bypass.resistance.ignore ?? []).filter((entry) => entry.type !== 'precision'), { type: 'precision', max: Infinity }];
 }
 
-export function adjustPowerfulSneakRoll(roll: RollData): boolean {
+export function adjustPowerfulSneakRoll(roll: RollData): number {
   bypassPrecision(roll);
   return raisePrecisionDice(roll);
 }
@@ -50,13 +51,25 @@ export function registerDamageHook(): void {
       designation.targetTokenUuid ?? '',
       `Actor.${designation.targetActorId}`,
     ].some((id) => id === targetRef || id.endsWith(`.${targetRef}`)));
+    console.debug(`${MODULE_ID} | damage check`, {
+      actorId: context.actor,
+      targetRef,
+      designation,
+      matchesTarget,
+    });
     if (!actor || !matchesTarget) return;
-    data.rolls = (data.rolls ?? []).map((serialized) => {
+    let raisedDice = 0;
+    const rolls = (data.rolls ?? []).map((serialized) => {
       const roll = JSON.parse(serialized) as RollData;
-      adjustPowerfulSneakRoll(roll);
+      raisedDice += adjustPowerfulSneakRoll(roll);
       return JSON.stringify(roll);
     });
-    data.flavor = `${data.flavor ?? ''}<p class="pf2e-powerful-sneak-note"><strong>Powerful Sneak</strong>: precision Sneak Attack dice below 3 were raised to 3.</p>`;
+    const dieLabel = raisedDice === 1 ? 'die was' : 'dice were';
+    const flavor = `${data.flavor ?? ''}<p class="pf2e-powerful-sneak-note"><strong>Powerful Sneak</strong>: ${raisedDice} precision ${dieLabel} raised to 3.</p>`;
+
+    // In v14 the pre-create data object is not the pending document source. Update
+    // that source explicitly so PF2e's already-prepared DamageRoll is persisted.
+    message.updateSource({ rolls, flavor });
     void clearDesignation(actor);
   });
 }

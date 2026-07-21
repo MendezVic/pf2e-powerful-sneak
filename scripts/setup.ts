@@ -9,7 +9,7 @@
 // Resolved paths cache in .dev-paths.json (gitignored) so re-runs don't re-ask.
 // Flags: --reconfigure (ask again), --no-link (resolve+cache only), --yes (no prompts).
 import {
-  existsSync, symlinkSync, lstatSync, unlinkSync, readFileSync, writeFileSync, mkdirSync,
+  existsSync, symlinkSync, lstatSync, unlinkSync, readFileSync, writeFileSync, mkdirSync, statSync,
 } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { homedir } from 'node:os';
@@ -191,7 +191,19 @@ function link(linkPath: string, target: string, allowMissing = false): void {
     }
     unlinkSync(linkPath);
   }
-  symlinkSync(target, linkPath, symlinkType);
+  const isDirectory = existsSync(target) && statSync(target).isDirectory();
+  try {
+    symlinkSync(target, linkPath,
+      isDirectory ? symlinkType : 'file');
+  } catch (error) {
+    if (!isDirectory && process.platform === 'win32') {
+      // Windows without Developer Mode cannot create file symlinks; a copy is still a valid manifest.
+      writeFileSync(linkPath, readFileSync(target));
+      console.log(`copied ${basename(linkPath)} (enable Developer Mode for a live file link)`);
+      return;
+    }
+    throw error;
+  }
   console.log(`linked ${basename(linkPath)} → ${target}`);
 }
 
