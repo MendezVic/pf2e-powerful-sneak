@@ -28,21 +28,24 @@ export async function designate(actor: Actor, target: Actor): Promise<void> {
     const priorTarget = await foundry.utils.fromUuid(prior.targetActorUuid);
     if (priorTarget instanceof Actor && prior.effectId) await priorTarget.deleteEmbeddedDocuments('Item', [prior.effectId]);
   }
-  const [effect] = await target.createEmbeddedDocuments('Item', [{
-    name: 'Powerful Sneak: Designated',
-    type: 'effect',
-    img: 'systems/pf2e/icons/features/classes/sneak-attack.webp',
-    system: { duration: { value: 1, unit: 'rounds', expiry: 'turn-end' }, rules: [], tokenIcon: { show: true } },
-    flags: { [MODULE_ID]: { designation: true, rogue: actor.uuid } },
-  }]);
   const designation: Designation = {
     targetActorId: target.id,
     targetActorUuid: target.uuid,
     targetName: target.name,
     expiresAfterRound: expiryRound(),
-    effectId: effect?.id,
   };
   await actor.setFlag(MODULE_ID, FLAG, designation);
+  try {
+    const [effect] = await target.createEmbeddedDocuments('Item', [{
+      name: 'Powerful Sneak: Designated', type: 'effect',
+      img: 'systems/pf2e/icons/features/classes/sneak-attack.webp',
+      system: { duration: { value: 1, unit: 'rounds', expiry: 'turn-end' }, rules: [], tokenIcon: { show: true } },
+      flags: { [MODULE_ID]: { designation: true, rogue: actor.uuid } },
+    }]);
+    if (effect) await actor.setFlag(MODULE_ID, FLAG, { ...designation, effectId: effect.id });
+  } catch (error) {
+    console.warn(`${MODULE_ID} | unable to create target marker`, error);
+  }
 }
 
 export async function clearDesignation(actor: Actor): Promise<void> {
